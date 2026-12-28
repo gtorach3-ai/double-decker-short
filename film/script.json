@@ -1,0 +1,35 @@
+{
+  "title": "How a Double Decker Bus Works",
+  "duration": 30.0,
+  "fps": 30,
+  "size": [1080, 1920],
+  "shots": [
+    {"id": 1,  "t0": 0.0,  "t1": 2.6,  "name": "Hook: the double-decker bus drives in"},
+    {"id": 2,  "t0": 2.6,  "t1": 5.0,  "name": "Cutaway: two floors on one frame"},
+    {"id": 3,  "t0": 5.0,  "t1": 7.6,  "name": "Lower deck: seats, doors, driver"},
+    {"id": 4,  "t0": 7.6,  "t1": 10.2, "name": "Stairs to the top deck"},
+    {"id": 5,  "t0": 10.2, "t1": 13.0, "name": "Diesel engine at the back"},
+    {"id": 6,  "t0": 13.0, "t1": 15.6, "name": "Gearbox and driveshaft turn the rear wheels"},
+    {"id": 7,  "t0": 15.6, "t1": 18.2, "name": "Strong steel frame"},
+    {"id": 8,  "t0": 18.2, "t1": 21.2, "name": "Air brakes stop the bus"},
+    {"id": 9,  "t0": 21.2, "t1": 23.8, "name": "Fuel tank under the floor"},
+    {"id": 10, "t0": 23.8, "t1": 26.2, "name": "Heavy parts sit low: steady bus"},
+    {"id": 11, "t0": 26.2, "t1": 28.2, "name": "Everything works together on the road"},
+    {"id": 12, "t0": 28.2, "t1": 30.0, "name": "Title card"}
+  ],
+  "lines": [
+    {"id": 0,  "start": 0.25,  "end": 2.45,  "speaker": "narrator", "text": "This is a double-decker bus."},
+    {"id": 1,  "start": 2.80,  "end": 4.90,  "speaker": "narrator", "text": "Two floors share one frame."},
+    {"id": 2,  "start": 5.20,  "end": 7.45,  "speaker": "narrator", "text": "Down here: seats, doors, and the driver."},
+    {"id": 3,  "start": 7.80,  "end": 10.00, "speaker": "narrator", "text": "Stairs lead to the top deck."},
+    {"id": 4,  "start": 10.40, "end": 12.85, "speaker": "narrator", "text": "A diesel engine sits at the back."},
+    {"id": 5,  "start": 13.20, "end": 15.45, "speaker": "narrator", "text": "It turns the rear wheels."},
+    {"id": 6,  "start": 15.80, "end": 18.05, "speaker": "narrator", "text": "A strong steel frame holds it together."},
+    {"id": 7,  "start": 18.40, "end": 21.10, "speaker": "narrator", "text": "Air brakes stop the heavy bus."},
+    {"id": 8,  "start": 21.45, "end": 23.65, "speaker": "narrator", "text": "Fuel tanks sit under the floor."},
+    {"id": 9,  "start": 24.00, "end": 26.15, "speaker": "narrator", "text": "Heavy parts stay low, so it stays steady."},
+    {"id": 10, "start": 26.45, "end": 28.20, "speaker": "narrator", "text": "Engine, gears, and brakes work as one."},
+    {"id": 11, "start": 28.50, "end": 29.80, "speaker": "narrator", "text": "That's how it works."}
+  ],
+  "card": {"t0": 28.35, "lines": ["HOW A DOUBLE", "DECKER BUS", "WORKS"]}
+}

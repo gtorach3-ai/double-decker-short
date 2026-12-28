@@ -1,0 +1,119 @@
+name: Render Double Decker Bus Short
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'test = first 6 s with sound; full = 30 s video + thumbnail'
+        type: choice
+        options: [test, full]
+        default: full
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Node packages (three.js, puppeteer-core)
+        run: npm install --no-audit --no-fund
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Python packages (Piper voice, Pillow)
+        run: pip install piper-tts pillow
+
+      - name: Install FFmpeg (not preinstalled on this runner image)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          ffmpeg -version | head -1
+
+      - name: Find a browser for headless WebGL
+        run: |
+          set -e
+          if command -v google-chrome >/dev/null 2>&1; then
+            CH=$(command -v google-chrome)
+          elif [ -x /usr/bin/google-chrome-stable ]; then
+            CH=/usr/bin/google-chrome-stable
+          else
+            npx --yes @puppeteer/browsers install chrome-headless-shell@stable --path "$RUNNER_TEMP/chrome"
+            CH=$(find "$RUNNER_TEMP/chrome" -name 'chrome-headless-shell' -type f | head -1)
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq libnss3 libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libpango-1.0-0 libcairo2 libasound2t64 libatspi2.0-0t64 || true
+          fi
+          echo "CHROME=$CH" >> "$GITHUB_ENV"
+          echo "Chrome: $CH"
+
+      - name: Download free music, font and voice model
+        run: bash scripts/get_audio_assets.sh
+
+      - name: Build voiceover, music and sound effects
+        run: python3 audio/build_audio.py
+
+      - name: Render video frames (test = 6 s, full = 30 s)
+        run: |
+          set -e
+          if [ "${{ inputs.mode }}" = "full" ]; then
+            node engine/render.mjs out/video.mp4 1080 1920 30
+          else
+            node engine/render.mjs out/video.mp4 1080 1920 30 --dur=6.0
+          fi
+
+      - name: Add the sound and finish the MP4
+        run: |
+          set -e
+          if [ "${{ inputs.mode }}" = "full" ]; then
+            ffmpeg -v error -y -i out/video.mp4 -i out/audio.wav -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart out/DoubleDecker-full.mp4
+            node engine/render.mjs out/still.mp4 1080 1920 30 --stills=1.6 --xq=cap=0
+            python3 tools/thumbnail.py out/still-1.6.jpg out/thumbnail.jpg
+          else
+            ffmpeg -v error -y -i out/video.mp4 -i out/audio.wav -t 6.0 -c:v copy -c:a aac -b:a 192k -movflags +faststart out/DoubleDecker-test.mp4
+            node engine/render.mjs out/still.mp4 1080 1920 30 --stills=1.6,3.8,6.5
+          fi
+          ls -la out
+
+      - name: Check the sound (loudness report)
+        run: ffmpeg -hide_banner -nostats -i out/audio.wav -af loudnorm=print_format=summary -f null - 2>&1 | tail -12
+
+      - name: Upload MP4 as workflow artifact (download from this run page)
+        uses: actions/upload-artifact@v4
+        with:
+          name: double-decker-${{ inputs.mode }}-${{ github.run_number }}
+          path: |
+            out/DoubleDecker-*.mp4
+            out/thumbnail.jpg
+            out/still-*.jpg
+          if-no-files-found: error
+
+      - name: Attach MP4 to a GitHub Release (simple download link)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          API="https://api.github.com/repos/${{ github.repository }}"
+          TAG="build-${{ github.run_number }}"
+          if [ "${{ inputs.mode }}" = "full" ]; then
+            FILES="out/DoubleDecker-full.mp4 out/thumbnail.jpg"
+            TITLE="Double Decker Bus - full video (30 s) #${{ github.run_number }}"
+          else
+            FILES="out/DoubleDecker-test.mp4 out/still-1.6.jpg out/still-3.8.jpg out/still-6.5.jpg"
+            TITLE="Double Decker Bus - 6 s test #${{ github.run_number }}"
+          fi
+          BODY="{\"tag_name\":\"$TAG\",\"name\":\"$TITLE\",\"body\":\"Made by GitHub Actions run ${{ github.run_number }}. Mode: ${{ inputs.mode }}.\",\"draft\":false,\"prerelease\":false}"
+          RID=$(curl -fsSL -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$API/releases" -d "$BODY" | python3 -c "import sys,json;print(json.load(sys.stdin)['id'])")
+          for F in $FILES; do
+            NAME=$(basename "$F")
+            curl -fsSL -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/octet-stream" --data-binary @"$F" "https://uploads.github.com/repos/${{ github.repository }}/releases/$RID/assets?name=$NAME" >/dev/null
+          done
+          echo "Release: https://github.com/${{ github.repository }}/releases/tag/$TAG"
