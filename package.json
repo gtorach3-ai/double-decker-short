@@ -1,0 +1,15 @@
+{
+  "name": "double-decker-short",
+  "private": true,
+  "version": "1.0.0",
+  "description": "How a Double Decker Bus Works - a 30 s 3D explainer short rendered in GitHub Actions",
+  "type": "module",
+  "scripts": {
+    "still": "node engine/render.mjs out/still.mp4 540 960 30 --stills=1.6,3.8,6.5",
+    "render": "node engine/render.mjs out/video.mp4 1080 1920 30"
+  },
+  "dependencies": {
+    "puppeteer-core": "23.11.1",
+    "three": "0.170.0"
+  }
+}
